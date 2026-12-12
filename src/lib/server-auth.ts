@@ -47,14 +47,14 @@ function extractSessionCredentials(req: NextRequest): { sessionId: string | null
 /**
  * Fetches a session document using firebase-admin when configured, or falls back to client SDK.
  */
-async function fetchSessionDoc(collectionName: string, sessionId: string): Promise<Record<string, any> | null> {
+async function fetchSessionDoc(collectionName: string, sessionId: string): Promise<Record<string, unknown> | null> {
     const adminDb = getAdminDb();
     if (adminDb) {
         const snap = await adminDb.collection(collectionName).doc(sessionId).get();
-        return snap.exists ? (snap.data() as Record<string, any>) : null;
+        return snap.exists ? (snap.data() as Record<string, unknown>) : null;
     }
     const snap = await getDoc(doc(db, collectionName, sessionId));
-    return snap.exists() ? (snap.data() as Record<string, any>) : null;
+    return snap.exists() ? (snap.data() as Record<string, unknown>) : null;
 }
 
 /**
@@ -82,11 +82,12 @@ export async function verifyAdminSession(
             return { valid: false, status: 401, error: "Unauthorized: Session is not authenticated" };
         }
 
-        if (!data.expiresAt || new Date(data.expiresAt).getTime() <= Date.now()) {
+        const expiresAt = typeof data.expiresAt === "string" ? data.expiresAt : "";
+        if (!expiresAt || new Date(expiresAt).getTime() <= Date.now()) {
             return { valid: false, status: 401, error: "Unauthorized: Session has expired" };
         }
 
-        const accessType = data.accessType || "Full";
+        const accessType = typeof data.accessType === "string" ? data.accessType : "Full";
         if (options.requireWrite && accessType.toLowerCase() === "view-only") {
             return { valid: false, status: 403, error: "Forbidden: View-only session cannot modify resources" };
         }
@@ -95,10 +96,10 @@ export async function verifyAdminSession(
             valid: true,
             sessionId,
             isShared,
-            userType: data.userType || "Root",
+            userType: typeof data.userType === "string" ? data.userType : "Root",
             accessType,
-            authenticatedBy: data.authenticatedBy,
-            expiresAt: data.expiresAt,
+            authenticatedBy: typeof data.authenticatedBy === "string" ? data.authenticatedBy : undefined,
+            expiresAt,
         };
     } catch (error) {
         console.error("[SERVER_AUTH] Session verification error:", error);

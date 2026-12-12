@@ -25,14 +25,14 @@ const CONTENT_TYPE_MAP: Record<string, string> = {
     ".pdf": "application/pdf",
 };
 
-async function getVaultDoc(fileName: string): Promise<Record<string, any> | null> {
+async function getVaultDoc(fileName: string): Promise<Record<string, unknown> | null> {
     const adminDb = getAdminDb();
     if (adminDb) {
         const snap = await adminDb.collection("vault").doc(fileName).get();
-        return snap.exists ? (snap.data() as Record<string, any>) : null;
+        return snap.exists ? (snap.data() as Record<string, unknown>) : null;
     }
     const snap = await getDoc(doc(db, "vault", fileName));
-    return snap.exists() ? (snap.data() as Record<string, any>) : null;
+    return snap.exists() ? (snap.data() as Record<string, unknown>) : null;
 }
 
 export async function GET(req: NextRequest) {
@@ -80,7 +80,7 @@ export async function GET(req: NextRequest) {
             }
         }
 
-        const extension = (fileName.split(".").pop() || data.type || "").toLowerCase();
+        const extension = (fileName.split(".").pop() || (typeof data.type === "string" ? data.type : "")).toLowerCase();
         const ext = extension.startsWith(".") ? extension : `.${extension}`;
         const contentType = CONTENT_TYPE_MAP[ext] || "application/octet-stream";
 
@@ -122,14 +122,15 @@ export async function GET(req: NextRequest) {
             }
         }
 
-        if (data.content) {
+        if (typeof data.content === "string") {
             const buffer = Buffer.from(data.content, "base64");
             return new NextResponse(buffer, { headers });
         }
 
         return NextResponse.json({ success: false, error: "Construct payload missing in cloud storage" }, { status: 404 });
-    } catch (error: any) {
-        return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : "Vault share error";
+        return NextResponse.json({ success: false, error: message }, { status: 500 });
     }
 }
 
@@ -147,7 +148,11 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ success: false, error: "Construct not found" }, { status: 404 });
         }
 
-        const isValid = verifyAccessCode(accessCode.trim(), data.accessCodeHash, data.accessCode);
+        const isValid = verifyAccessCode(
+            accessCode.trim(),
+            typeof data.accessCodeHash === "string" ? data.accessCodeHash : undefined,
+            typeof data.accessCode === "string" ? data.accessCode : undefined
+        );
         if (!isValid) {
             return NextResponse.json({ success: false, error: "Invalid Security Code" }, { status: 403 });
         }
@@ -158,7 +163,8 @@ export async function POST(req: NextRequest) {
             message: "Decryption successful",
             token,
         });
-    } catch (error: any) {
-        return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : "Vault share error";
+        return NextResponse.json({ success: false, error: message }, { status: 500 });
     }
 }

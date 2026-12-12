@@ -72,7 +72,7 @@ export async function GET(req: NextRequest) {
         }
 
         const adminDb = getAdminDb();
-        let docsData: Array<{ id: string; data: Record<string, any> }> = [];
+        let docsData: Array<{ id: string; data: Record<string, unknown> }> = [];
 
         if (adminDb) {
             const snap = await adminDb.collection("vault").get();
@@ -98,8 +98,9 @@ export async function GET(req: NextRequest) {
             success: true,
             files: fileList,
         });
-    } catch (error: any) {
-        return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : "Vault operation failed";
+        return NextResponse.json({ success: false, error: message }, { status: 500 });
     }
 }
 
@@ -165,8 +166,9 @@ export async function POST(req: NextRequest) {
                 type: contentType,
             },
         });
-    } catch (error: any) {
-        return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : "Vault operation failed";
+        return NextResponse.json({ success: false, error: message }, { status: 500 });
     }
 }
 
@@ -189,21 +191,21 @@ export async function PATCH(req: NextRequest) {
         }
 
         const adminDb = getAdminDb();
-        let currentData: Record<string, any> | null = null;
+        let currentData: Record<string, unknown> | null = null;
 
         if (adminDb) {
             const snap = await adminDb.collection("vault").doc(fileName).get();
-            currentData = snap.exists ? (snap.data() as Record<string, any>) : null;
+            currentData = snap.exists ? (snap.data() as Record<string, unknown>) : null;
         } else {
             const snap = await getDoc(doc(db, "vault", fileName));
-            currentData = snap.exists() ? (snap.data() as Record<string, any>) : null;
+            currentData = snap.exists() ? (snap.data() as Record<string, unknown>) : null;
         }
 
         if (!currentData) {
             return NextResponse.json({ success: false, error: "Metadata not found" }, { status: 404 });
         }
 
-        const updateData: Record<string, any> = {
+        const updateData: Record<string, unknown> = {
             ...currentData,
             updatedAt: new Date().toISOString(),
         };
@@ -230,8 +232,9 @@ export async function PATCH(req: NextRequest) {
             success: true,
             message: "Vault construct security protocols updated",
         });
-    } catch (error: any) {
-        return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : "Vault operation failed";
+        return NextResponse.json({ success: false, error: message }, { status: 500 });
     }
 }
 
@@ -273,7 +276,8 @@ export async function DELETE(req: NextRequest) {
             success: true,
             message: "Construct purged from cloud vault",
         });
-    } catch (error: any) {
-        return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : "Vault operation failed";
+        return NextResponse.json({ success: false, error: message }, { status: 500 });
     }
 }

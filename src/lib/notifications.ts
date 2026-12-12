@@ -1,7 +1,7 @@
 export async function sendPushNotification(
     title: string,
     body: string,
-    data: Record<string, any> = {},
+    data: Record<string, unknown> = {},
     eventType: "visitor" | "admin" = "admin"
 ) {
     try {

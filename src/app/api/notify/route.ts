@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
 
         const result = await response.json();
         return NextResponse.json({ success: true, result });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("[API_NOTIFY] Error sending push notification:", error);
         return NextResponse.json({ success: false, error: "Failed to send notification" }, { status: 500 });
     }
