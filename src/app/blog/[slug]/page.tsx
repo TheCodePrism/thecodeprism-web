@@ -29,6 +29,26 @@ export default function BlogPostPage() {
     const [post, setPost] = useState<BlogPost | null>(null);
     const [profile, setProfile] = useState<ProfileData | null>(null);
     const [loading, setLoading] = useState(true);
+    const [copied, setCopied] = useState(false);
+
+    const handleShare = async () => {
+        const shareUrl = window.location.href;
+        if (navigator.share) {
+            try {
+                await navigator.share({ title: post?.title, url: shareUrl });
+                return;
+            } catch {
+                // Fall back to clipboard
+            }
+        }
+        try {
+            await navigator.clipboard.writeText(shareUrl);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch {
+            // Clipboard unavailable
+        }
+    };
 
     useEffect(() => {
         const fetchPost = async () => {
@@ -87,24 +107,24 @@ export default function BlogPostPage() {
                 fontFamily: 'var(--font-main)'
             } as any}
         >
-            <header className={styles.section} style={{ paddingBottom: '4rem', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                <Link href="/blog" className={styles.projectLink} style={{ marginBottom: '3rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <header className={styles.section} style={{ paddingBottom: '4rem', borderBottom: '1px solid var(--glass-border)' }}>
+                <Link href="/blog" className={styles.projectLink} style={{ marginBottom: '3rem', display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
                     <ChevronLeft size={18} /> All Journals
                 </Link>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.5rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#444', fontSize: '0.9rem' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '1rem', marginBottom: '1.5rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--foreground)', opacity: 0.6, fontSize: '0.9rem' }}>
                         <Calendar size={14} />
                         {post.publishedAt?.toDate ? post.publishedAt.toDate().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'Recently'}
                     </div>
-                    <span style={{ color: '#222' }}>•</span>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#444', fontSize: '0.9rem' }}>
+                    <span style={{ opacity: 0.3 }}>•</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--foreground)', opacity: 0.6, fontSize: '0.9rem' }}>
                         <Clock size={14} />
                         {Math.ceil(post.content.split(' ').length / 200)} min read
                     </div>
                 </div>
 
-                <h1 style={{ fontSize: '3.5rem', fontWeight: '800', lineHeight: '1.1', marginBottom: '2rem', background: 'linear-gradient(135deg, #fff 0%, #888 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                <h1 style={{ fontSize: 'clamp(2rem, 5vw, 3.5rem)', fontWeight: '800', lineHeight: '1.1', marginBottom: '2rem', color: 'var(--foreground)' }}>
                     {post.title}
                 </h1>
 
@@ -118,7 +138,8 @@ export default function BlogPostPage() {
             <main className={styles.section} style={{ paddingTop: '4rem' }}>
                 <div
                     style={{
-                        color: '#bbb',
+                        color: 'var(--foreground)',
+                        opacity: 0.85,
                         lineHeight: '1.8',
                         fontSize: '1.15rem',
                         maxWidth: '800px',
@@ -130,10 +151,13 @@ export default function BlogPostPage() {
                 </div>
             </main>
 
-            <footer className={styles.section} style={{ marginTop: '4rem', padding: '4rem 2rem', borderTop: '1px solid rgba(255,255,255,0.05)', textAlign: 'center' }}>
-                <div style={{ display: 'flex', justifyContent: 'center', gap: '2rem' }}>
-                    <button style={{ background: 'transparent', border: 'none', color: '#444', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                        <Share2 size={18} /> Share Article
+            <footer className={styles.section} style={{ marginTop: '4rem', padding: '4rem 2rem', borderTop: '1px solid var(--glass-border)', textAlign: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'center', gap: '2rem', flexWrap: 'wrap' }}>
+                    <button
+                        onClick={handleShare}
+                        style={{ background: 'transparent', border: 'none', color: 'var(--foreground)', opacity: 0.7, display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}
+                    >
+                        <Share2 size={18} /> {copied ? "Link Copied!" : "Share Article"}
                     </button>
                     <Link href="/blog" className={styles.projectLink}>Read More Journals</Link>
                 </div>

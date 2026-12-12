@@ -401,3 +401,73 @@
     from { opacity: 0; }
     to { opacity: 1; }
 }
+
+.mobileMenuBtn {
+    display: none;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--admin-border);
+    color: var(--admin-text-primary);
+    border-radius: 8px;
+    padding: 8px;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+}
+
+.mobileOverlay {
+    display: none;
+}
+
+@media (max-width: 960px) {
+    .dashboard {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 280px;
+        transform: translateX(-100%);
+        transition: transform 0.25s ease;
+        z-index: 1100;
+    }
+
+    .sidebarOpen {
+        transform: translateX(0);
+    }
+
+    .mobileOverlay {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.65);
+        backdrop-filter: blur(4px);
+        z-index: 1050;
+    }
+
+    .mobileMenuBtn {
+        display: inline-flex;
+    }
+
+    .mainContent::before {
+        left: 0;
+    }
+
+    .contentArea {
+        padding: 0 1.25rem 2.5rem 1.25rem;
+    }
+
+    .header {
+        padding: 1.25rem;
+        margin: 0 -1.25rem 1.75rem -1.25rem;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+
+    .statusBar {
+        gap: 0.75rem;
+        padding: 6px 12px;
+        flex-wrap: wrap;
+    }
+}

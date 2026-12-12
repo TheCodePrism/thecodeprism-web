@@ -25,6 +25,13 @@ export default function VaultEditor({ readOnly = false }: { readOnly?: boolean }
     const [previewFile, setPreviewFile] = useState<VaultFile | null>(null);
     const [copyStatus, setCopyStatus] = useState<string | null>(null);
     const [editingCode, setEditingCode] = useState<{ name: string, code: string } | null>(null);
+    const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+    const [confirmDeleteFile, setConfirmDeleteFile] = useState<string | null>(null);
+
+    const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 3200);
+    };
 
     useEffect(() => {
         fetchFiles();
@@ -64,11 +71,12 @@ export default function VaultEditor({ readOnly = false }: { readOnly?: boolean }
             const data = await res.json();
             if (data.success) {
                 fetchFiles();
+                showToast("File uploaded to cloud vault");
             } else {
-                alert(data.error);
+                showToast(data.error || "Upload failed", "error");
             }
         } catch (err) {
-            alert("Upload failed");
+            showToast("Upload failed", "error");
         } finally {
             setUploading(false);
         }
@@ -90,11 +98,12 @@ export default function VaultEditor({ readOnly = false }: { readOnly?: boolean }
                     hasAccessCode: updates.accessCode !== undefined ? !!updates.accessCode : f.hasAccessCode
                 } as VaultFile) : f));
                 setEditingCode(null);
+                showToast("Security protocols updated");
             } else {
-                alert(data.error);
+                showToast(data.error || "Security update failed", "error");
             }
         } catch (err) {
-            alert("Security update failed");
+            showToast("Security update failed", "error");
         }
     };
 
@@ -102,7 +111,13 @@ export default function VaultEditor({ readOnly = false }: { readOnly?: boolean }
 
     const deleteFile = async (fileName: string) => {
         if (readOnly) return;
-        if (!confirm(`Are you sure you want to purge "${fileName}" from the vault? This will permanently remove it from cloud storage.`)) return;
+        setConfirmDeleteFile(fileName);
+    };
+
+    const confirmPurgeFile = async () => {
+        if (!confirmDeleteFile || readOnly) return;
+        const fileName = confirmDeleteFile;
+        setConfirmDeleteFile(null);
 
         try {
             const res = await fetch(`/api/vault?file=${encodeURIComponent(fileName)}`, {
@@ -112,11 +127,12 @@ export default function VaultEditor({ readOnly = false }: { readOnly?: boolean }
             if (data.success) {
                 setFiles(prev => prev.filter(f => f.name !== fileName));
                 if (previewFile?.name === fileName) setPreviewFile(null);
+                showToast(`"${fileName}" purged from vault`);
             } else {
-                alert(data.error);
+                showToast(data.error || "Deletion failed", "error");
             }
         } catch (err) {
-            alert("Deletion failed");
+            showToast("Deletion failed", "error");
         }
     };
 
@@ -428,6 +444,65 @@ export default function VaultEditor({ readOnly = false }: { readOnly?: boolean }
                             <Trash2 size={16} /> Purge Construct
                         </button>
                     </div>
+                </div>
+            )}
+
+            {confirmDeleteFile && (
+                <div style={{
+                    position: 'fixed',
+                    inset: 0,
+                    background: 'rgba(0, 0, 0, 0.75)',
+                    backdropFilter: 'blur(8px)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 2000,
+                    padding: '1rem'
+                }}>
+                    <div className={styles.glassCard} style={{ maxWidth: '420px', width: '100%', padding: '2rem' }}>
+                        <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.75rem', color: '#fff' }}>
+                            Purge Construct?
+                        </h3>
+                        <p style={{ fontSize: '0.9rem', color: 'var(--admin-text-secondary)', marginBottom: '1.5rem', lineHeight: 1.5 }}>
+                            Are you sure you want to permanently remove <strong>{confirmDeleteFile}</strong> from cloud storage?
+                        </p>
+                        <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
+                            <button
+                                type="button"
+                                onClick={() => setConfirmDeleteFile(null)}
+                                className={styles.blueBtn}
+                                style={{ background: 'rgba(255,255,255,0.06)' }}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                onClick={confirmPurgeFile}
+                                className={styles.logoutBtn}
+                                style={{ background: 'rgba(239, 68, 68, 0.2)', borderColor: 'rgba(239, 68, 68, 0.5)' }}
+                            >
+                                Purge
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {toast && (
+                <div style={{
+                    position: 'fixed',
+                    bottom: '24px',
+                    right: '24px',
+                    padding: '0.85rem 1.25rem',
+                    borderRadius: '10px',
+                    background: toast.type === 'error' ? 'rgba(239, 68, 68, 0.92)' : 'rgba(16, 185, 129, 0.92)',
+                    color: '#fff',
+                    fontSize: '0.85rem',
+                    fontWeight: 600,
+                    boxShadow: '0 10px 30px rgba(0, 0, 0, 0.45)',
+                    zIndex: 2100
+                }}>
+                    {toast.message}
                 </div>
             )}
         </div>

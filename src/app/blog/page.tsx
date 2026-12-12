@@ -80,11 +80,11 @@ export default function BlogListing() {
             } as any}
         >
             <header className={styles.section} style={{ paddingBottom: '2rem' }}>
-                <Link href="/" className={styles.projectLink} style={{ marginBottom: '2rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Link href="/" className={styles.projectLink} style={{ marginBottom: '2rem', display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
                     ← Back to Portfolio
                 </Link>
                 <h1 className={styles.sectionTitle}>Journal</h1>
-                <p style={{ color: '#888', maxWidth: '600px', fontSize: '1.1rem', lineHeight: '1.6' }}>
+                <p style={{ color: 'var(--foreground)', opacity: 0.7, maxWidth: '600px', fontSize: '1.1rem', lineHeight: '1.6' }}>
                     Technical thoughts, building logs, and experiments in AI and Software Engineering.
                 </p>
             </header>
@@ -93,13 +93,13 @@ export default function BlogListing() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '3rem' }}>
                     {posts.map((post) => (
                         <article key={post.id} style={{
-                            borderBottom: '1px solid rgba(255,255,255,0.05)',
+                            borderBottom: '1px solid var(--glass-border)',
                             paddingBottom: '3rem',
-                            display: 'grid',
-                            gridTemplateColumns: '200px 1fr',
-                            gap: '2rem'
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            gap: '1.5rem 2.5rem'
                         }}>
-                            <div style={{ color: '#444', fontSize: '0.9rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                            <div style={{ color: 'var(--foreground)', opacity: 0.6, fontSize: '0.9rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', flex: '0 0 200px' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                     <Calendar size={14} />
                                     {post.publishedAt?.toDate ? post.publishedAt.toDate().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'Recently'}
@@ -111,9 +111,9 @@ export default function BlogListing() {
                                 </div>
                             </div>
 
-                            <div>
-                                <h2 style={{ fontSize: '1.8rem', fontWeight: '700', marginBottom: '1rem', color: '#fff' }}>{post.title}</h2>
-                                <p style={{ color: '#888', lineHeight: '1.7', fontSize: '1.05rem', marginBottom: '1.5rem' }}>
+                            <div style={{ flex: '1 1 300px', minWidth: 0 }}>
+                                <h2 style={{ fontSize: '1.8rem', fontWeight: '700', marginBottom: '1rem', color: 'var(--foreground)' }}>{post.title}</h2>
+                                <p style={{ color: 'var(--foreground)', opacity: 0.75, lineHeight: '1.7', fontSize: '1.05rem', marginBottom: '1.5rem' }}>
                                     {post.excerpt || 'Read this article to learn more about this topic...'}
                                 </p>
                                 <Link

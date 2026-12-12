@@ -12,6 +12,7 @@ interface AnalyticsData {
     mobileVisits: number;
     desktopVisits: number;
     recentVisits: any[];
+    trendLabel: string;
 }
 
 export default function AnalyticsDashboard() {
@@ -20,7 +21,8 @@ export default function AnalyticsDashboard() {
         uniqueVisitors: 0,
         mobileVisits: 0,
         desktopVisits: 0,
-        recentVisits: []
+        recentVisits: [],
+        trendLabel: 'Last 7 days'
     });
     const [loading, setLoading] = useState(true);
     const [typeFilter, setTypeFilter] = useState<'all' | 'new' | 'known'>('all');
@@ -48,12 +50,30 @@ export default function AnalyticsDashboard() {
             const mobile = deduplicated.filter(d => /Mobile|Android|iPhone/i.test(d.userAgent)).length;
             const desktop = deduplicated.length - mobile;
 
+            const nowMs = Date.now();
+            const weekMs = 7 * 24 * 60 * 60 * 1000;
+            const currentWeek = deduplicated.filter(d => {
+                const ts = d.timestamp?.toDate?.()?.getTime() || 0;
+                return ts >= nowMs - weekMs;
+            }).length;
+            const prevWeek = deduplicated.filter(d => {
+                const ts = d.timestamp?.toDate?.()?.getTime() || 0;
+                return ts >= nowMs - 2 * weekMs && ts < nowMs - weekMs;
+            }).length;
+
+            let trendLabel = `${currentWeek} in last 7d`;
+            if (prevWeek > 0) {
+                const pct = Math.round(((currentWeek - prevWeek) / prevWeek) * 100);
+                trendLabel = `${pct >= 0 ? '+' : ''}${pct}% vs prior 7d`;
+            }
+
             setStats({
                 totalVisits: deduplicated.length,
                 uniqueVisitors: deduplicated.filter(d => d.isNewVisitor).length,
                 mobileVisits: mobile,
                 desktopVisits: desktop,
-                recentVisits: deduplicated // We'll filter this in the render
+                recentVisits: deduplicated, // We'll filter this in the render
+                trendLabel
             });
             setLoading(false);
         });
@@ -83,7 +103,7 @@ export default function AnalyticsDashboard() {
                     label="Total Page Views"
                     value={stats.totalVisits.toLocaleString()}
                     icon={<ArrowUpRight size={20} />}
-                    trend="+12% from last cycle"
+                    trend={stats.trendLabel}
                 />
                 <StatCard
                     label="Unique Entities"
@@ -98,7 +118,7 @@ export default function AnalyticsDashboard() {
                 />
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: '2rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '2rem' }}>
                 <div className={styles.glassCard} style={{ background: 'rgba(5, 5, 5, 0.8)' }}>
                     <h3 style={{ fontSize: '0.9rem', fontWeight: '700', color: '#fff', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '10px', textTransform: 'uppercase', letterSpacing: '2px' }}>
                         <div className={styles.pulse} style={{ width: '6px', height: '6px', background: '#ff3b3b', borderRadius: '50%', boxShadow: '0 0 10px #ff3b3b' }} />

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import MatrixRain from "./MatrixRain";
 import TesseractScene from "./TesseractScene";
 import CustomCursor from "./CustomCursor";
@@ -11,13 +12,40 @@ import { useTheme } from "../ThemeProvider";
 
 export default function GlobalEffectsWrapper() {
     const { effects, loadingProfile } = useTheme();
+    const [reducedMotion, setReducedMotion] = useState(false);
+    const [isTouchDevice, setIsTouchDevice] = useState(false);
+
+    useEffect(() => {
+        const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+        const pointerQuery = window.matchMedia("(pointer: coarse)");
+
+        const sync = () => {
+            setReducedMotion(motionQuery.matches);
+            setIsTouchDevice(pointerQuery.matches || window.innerWidth < 768);
+        };
+
+        sync();
+        motionQuery.addEventListener("change", sync);
+        pointerQuery.addEventListener("change", sync);
+        window.addEventListener("resize", sync);
+
+        return () => {
+            motionQuery.removeEventListener("change", sync);
+            pointerQuery.removeEventListener("change", sync);
+            window.removeEventListener("resize", sync);
+        };
+    }, []);
 
     if (loadingProfile) return null;
 
+    const allowHeavyCanvas = !reducedMotion && effects.enableAnimations;
+
     return (
         <>
-            {effects.showMatrix && <MatrixRain color={effects.matrixColor} speed={effects.matrixSpeed} />}
-            {(effects.showTesseract || effects.showGeodesicShell) && (
+            {allowHeavyCanvas && effects.showMatrix && (
+                <MatrixRain color={effects.matrixColor} speed={effects.matrixSpeed} />
+            )}
+            {allowHeavyCanvas && (effects.showTesseract || effects.showGeodesicShell) && (
                 <TesseractScene
                     tesseractScale={effects.tesseractScale}
                     geodesicScale={effects.geodesicScale}
@@ -26,13 +54,17 @@ export default function GlobalEffectsWrapper() {
                     tesseractSpeed={effects.tesseractSpeed}
                 />
             )}
-            {effects.showCustomCursor && <CustomCursor />}
+            {!reducedMotion && !isTouchDevice && effects.showCustomCursor && <CustomCursor />}
 
             {/* Universal Laws */}
-            {effects.showAttractor && <LorenzAttractor />}
-            {effects.enableLensing && <GravitationalLensing />}
-            {effects.fluidBackground && <FluidBackground viscosity={effects.fluidViscosity} />}
-            {effects.entropySystem && <EntropySystem particles={effects.entropyParticles} />}
+            {allowHeavyCanvas && effects.showAttractor && <LorenzAttractor />}
+            {allowHeavyCanvas && effects.enableLensing && <GravitationalLensing />}
+            {allowHeavyCanvas && effects.fluidBackground && (
+                <FluidBackground viscosity={effects.fluidViscosity} />
+            )}
+            {allowHeavyCanvas && effects.entropySystem && (
+                <EntropySystem particles={isTouchDevice ? Math.min(effects.entropyParticles, 40) : effects.entropyParticles} />
+            )}
 
 
             <style jsx global>{`

@@ -8,7 +8,7 @@ import ProjectEditor from "./ProjectEditor";
 import ProfileEditor from "./ProfileEditor";
 import AnalyticsDashboard from "@/components/admin/AnalyticsDashboard";
 import VaultEditor from "@/components/admin/VaultEditor";
-import { LogOut, Settings, LayoutDashboard, FileText, User, Send, Clock, ShieldCheck, Cpu, Globe, Brain, History, HardDrive } from "lucide-react";
+import { LogOut, Settings, LayoutDashboard, FileText, User, Send, Clock, ShieldCheck, Cpu, Globe, Brain, History, HardDrive, Menu, X } from "lucide-react";
 
 interface DashboardProps {
     activeTab: string;
@@ -21,6 +21,7 @@ interface DashboardProps {
 export default function Dashboard({ activeTab, setActiveTab, handleLogout, sharedConstraints, sessionExpiry }: DashboardProps) {
     const isReadOnly = sharedConstraints?.accessType?.toLowerCase() === 'view-only';
     const [remainingText, setRemainingText] = useState<string>('--:--');
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
     useEffect(() => {
         if (!sessionExpiry) {
@@ -55,9 +56,17 @@ export default function Dashboard({ activeTab, setActiveTab, handleLogout, share
         }
     };
 
+    const selectTab = (tab: string) => {
+        setActiveTab(tab);
+        setMobileMenuOpen(false);
+    };
+
     return (
         <div className={styles.dashboard}>
-            <aside className={styles.sidebar}>
+            {mobileMenuOpen && (
+                <div className={styles.mobileOverlay} onClick={() => setMobileMenuOpen(false)} />
+            )}
+            <aside className={`${styles.sidebar} ${mobileMenuOpen ? styles.sidebarOpen : ''}`}>
                 <div style={{ marginBottom: '3.5rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '1.5rem' }}>
                         <img src="/logo.png" alt="Logo" style={{ width: '40px', height: '40px', objectFit: 'contain' }} />
@@ -76,50 +85,50 @@ export default function Dashboard({ activeTab, setActiveTab, handleLogout, share
                         icon={<LayoutDashboard size={18} />}
                         label="Dashboard"
                         active={activeTab === 'dashboard'}
-                        onClick={() => setActiveTab('dashboard')}
+                        onClick={() => selectTab('dashboard')}
                     />
                     <NavItem
                         icon={<FileText size={18} />}
                         label="Constructs"
                         active={activeTab === 'projects'}
-                        onClick={() => setActiveTab('projects')}
+                        onClick={() => selectTab('projects')}
                     />
                     <NavItem
                         icon={<Send size={18} />}
                         label="Broadcasts"
                         active={activeTab === 'blog'}
-                        onClick={() => setActiveTab('blog')}
+                        onClick={() => selectTab('blog')}
                     />
                     <NavItem
                         icon={<Brain size={18} />}
                         label="Skills"
                         active={activeTab === 'skills'}
-                        onClick={() => setActiveTab('skills')}
+                        onClick={() => selectTab('skills')}
                     />
                     <NavItem
                         icon={<History size={18} />}
                         label="Chronicle"
                         active={activeTab === 'experience'}
-                        onClick={() => setActiveTab('experience')}
+                        onClick={() => selectTab('experience')}
                     />
                     <div style={{ height: '1px', background: 'var(--admin-border)', margin: '1rem 0' }} />
                     <NavItem
                         icon={<User size={18} />}
                         label="Identity"
                         active={activeTab === 'profile'}
-                        onClick={() => setActiveTab('profile')}
+                        onClick={() => selectTab('profile')}
                     />
                     <NavItem
                         icon={<HardDrive size={18} />}
                         label="The Vault"
                         active={activeTab === 'vault'}
-                        onClick={() => setActiveTab('vault')}
+                        onClick={() => selectTab('vault')}
                     />
                     <NavItem
                         icon={<Settings size={18} />}
                         label="Substrate"
                         active={activeTab === 'settings'}
-                        onClick={() => setActiveTab('settings')}
+                        onClick={() => selectTab('settings')}
                     />
                 </nav>
 
@@ -144,9 +153,19 @@ export default function Dashboard({ activeTab, setActiveTab, handleLogout, share
             <main className={styles.mainContent}>
                 <div className={styles.contentArea}>
                     <header className={styles.header}>
-                        <div className={styles.tabTitle}>
-                            <span style={{ color: 'var(--admin-accent)', marginRight: '10px', opacity: 0.5 }}>//</span>
-                            {getTabTitle()}
+                        <div className={styles.tabTitle} style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                            <button
+                                type="button"
+                                className={styles.mobileMenuBtn}
+                                onClick={() => setMobileMenuOpen(prev => !prev)}
+                                aria-label="Toggle navigation menu"
+                            >
+                                {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+                            </button>
+                            <div>
+                                <span style={{ color: 'var(--admin-accent)', marginRight: '10px', opacity: 0.5 }}>//</span>
+                                {getTabTitle()}
+                            </div>
                         </div>
 
                         <div className={styles.statusBar}>
