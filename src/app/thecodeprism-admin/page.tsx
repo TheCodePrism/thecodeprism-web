@@ -44,6 +44,8 @@ export default function AdminPage() {
                     if (!docSnap.exists() || docSnap.data().status !== "authenticated") {
                         // Remote termination or status change
                         localStorage.removeItem("tcp_admin_session");
+                        localStorage.removeItem("tcp_admin_is_shared");
+                        fetch("/api/auth/session", { method: "DELETE" }).catch(() => {});
                         setIsAuthenticated(false);
                         setSessionExpiry(null);
 
@@ -71,6 +73,11 @@ export default function AdminPage() {
                             if (expiryTime <= new Date().getTime()) {
                                 handleLogout(); // Expired locally
                             } else {
+                                fetch("/api/auth/session", {
+                                    method: "POST",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ sessionId: savedSessionId, isShared }),
+                                }).catch(() => {});
                                 setSessionExpiry(expiryTime);
                                 setIsAuthenticated(true);
                                 setLoading(false);
@@ -106,6 +113,12 @@ export default function AdminPage() {
         const unsub = onSnapshot(doc(db, "sessions", newQrId), (doc) => {
             if (doc.exists() && doc.data().status === "authenticated") {
                 localStorage.setItem("tcp_admin_session", newQrId);
+                localStorage.setItem("tcp_admin_is_shared", "false");
+                fetch("/api/auth/session", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ sessionId: newQrId, isShared: false }),
+                }).catch(() => {});
                 setIsAuthenticated(true);
                 setSessionExpiry(new Date(doc.data().expiresAt).getTime());
                 unsub();
@@ -124,6 +137,7 @@ export default function AdminPage() {
             localStorage.removeItem("tcp_admin_session");
             localStorage.removeItem("tcp_admin_is_shared");
         }
+        await fetch("/api/auth/session", { method: "DELETE" }).catch(() => {});
 
         // Disable remote toggle to hide QR
         await updateDoc(doc(db, "config", "admin_status"), {

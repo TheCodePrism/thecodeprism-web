@@ -1,4 +1,5 @@
-:root {
+.container,
+.dashboard {
     --admin-bg: #030303;
     --admin-card-bg: rgba(13, 13, 13, 0.7);
     --admin-accent: #4facfe;

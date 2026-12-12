@@ -108,7 +108,9 @@ export default function Home() {
           // Notify Admin
           sendPushNotification(
             !lastVisit ? "🚀 New Unique Visitor!" : "👀 Return Visitor",
-            `A visitor is viewing your portfolio from ${navigator.platform}.`
+            `A visitor is viewing your portfolio from ${navigator.platform}.`,
+            {},
+            "visitor"
           );
         } catch (e) {
           sessionStorage.removeItem('session_tracked');

@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createUserWithEmailAndPassword } from "firebase/auth";
-import { doc, setDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
 import styles from "./setup.module.css";
@@ -12,7 +12,37 @@ export default function SetupPage() {
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
+    const [checkingInit, setCheckingInit] = useState(true);
     const router = useRouter();
+
+    useEffect(() => {
+        const checkAlreadyInitialized = async () => {
+            try {
+                const snap = await getDoc(doc(db, "config", "admin_setup"));
+                if (snap.exists() && snap.data().initialized) {
+                    localStorage.setItem("tcp_initialized", "true");
+                    router.replace("/");
+                    return;
+                }
+            } catch (err) {
+                console.error("Failed to verify initialization state:", err);
+            } finally {
+                setCheckingInit(false);
+            }
+        };
+        checkAlreadyInitialized();
+    }, [router]);
+
+    if (checkingInit) {
+        return (
+            <div className={styles.container}>
+                <div className={styles.card}>
+                    <h1 className={styles.title}>TheCodePrism</h1>
+                    <p className={styles.subtitle}>Verifying system state...</p>
+                </div>
+            </div>
+        );
+    }
 
     const handleSetup = async (e: React.FormEvent) => {
         e.preventDefault();

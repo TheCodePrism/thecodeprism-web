@@ -51,6 +51,11 @@ export default function SharedLinkPage() {
                         // Store shared session
                         localStorage.setItem("tcp_admin_session", id as string);
                         localStorage.setItem("tcp_admin_is_shared", "true");
+                        fetch("/api/auth/session", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ sessionId: id, isShared: true }),
+                        }).catch(() => {});
                         setTimeout(() => router.push("/thecodeprism-admin"), 2000);
                     } else {
                         setStatus("access_denied");
@@ -69,6 +74,11 @@ export default function SharedLinkPage() {
                                 setStatus("authenticated");
                                 localStorage.setItem("tcp_admin_session", id as string);
                                 localStorage.setItem("tcp_admin_is_shared", "true");
+                                fetch("/api/auth/session", {
+                                    method: "POST",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ sessionId: id, isShared: true }),
+                                }).catch(() => {});
                                 setTimeout(() => router.push("/thecodeprism-admin"), 2000);
                             } else {
                                 setStatus("access_denied");

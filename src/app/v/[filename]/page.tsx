@@ -52,9 +52,9 @@ export default function Gatekeeper({ params }: { params: Promise<{ filename: str
             });
             const data = await res.json();
 
-            if (data.success) {
-                // Trigger download or show the file
-                window.location.href = `/api/vault/share?file=${encodeURIComponent(filename)}&code=${encodeURIComponent(accessCode)}&action=download`;
+            if (data.success && data.token) {
+                // Trigger download using short-lived signed token (never pass accessCode in URL)
+                window.location.href = `/api/vault/share?file=${encodeURIComponent(filename)}&token=${encodeURIComponent(data.token)}&action=download`;
             } else {
                 setError(data.error || "Access Denied: Invalid Security Code");
             }

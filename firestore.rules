@@ -2,8 +2,8 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Helper: Check if the requester is the authenticated admin (Mobile App)
+
+    // Helper: Check if the requester is the authenticated admin (Mobile App or Firebase Auth)
     function isMobileAdmin() {
       return request.auth != null;
     }
@@ -13,32 +13,53 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/config/admin_status).data.remoteEnabled == true;
     }
 
-    // Sessions: Open for creation (QR), but only mobile admin can authenticate
-    match /sessions/{sessionId} {
-      allow create: if true;
+    // Initial CMS setup lock: readable for init check, creatable once by newly authenticated admin
+    match /config/admin_setup {
       allow read: if true;
-      allow update: if isMobileAdmin() || (request.resource.data.status == "pending");
+      allow create: if isMobileAdmin() && !exists(/databases/$(database)/documents/config/admin_setup);
+      allow update, delete: if false;
+    }
+
+    // Sessions: Web can create pending QR sessions and read its own doc by ID; only mobile admin can list/authenticate
+    match /sessions/{sessionId} {
+      allow create: if request.resource.data.status == "pending";
+      allow get: if true;
+      allow list: if isMobileAdmin();
+      allow update: if isMobileAdmin();
       allow delete: if isMobileAdmin() || isRemoteUnlocked();
     }
-    
+
+    // Shared Links: Only mobile admin can create/list/approve/delete; visitor can only request access on an active link
+    match /shared_links/{linkId} {
+      allow create: if isMobileAdmin();
+      allow get: if true;
+      allow list: if isMobileAdmin();
+      allow update: if isMobileAdmin() || (
+        resource.data.status == "active" &&
+        request.resource.data.status == "awaiting_auth" &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "requestedAt", "visitorId"])
+      );
+      allow delete: if isMobileAdmin();
+    }
+
     // Admin Status Toggle: Only mobile admin can write
     match /config/admin_status {
       allow read: if true;
       allow write: if isMobileAdmin();
     }
 
-    // Profile Data: Public read, Admin write (requires mobile unlock)
+    // Profile Data: Public read, Admin write
     match /config/profile_data {
       allow read: if true;
       allow write: if isMobileAdmin() || isRemoteUnlocked();
     }
 
-    // Portfolio Content: Public read, Admin write (requires mobile unlock)
+    // Portfolio Content: Public read, Admin write
     match /projects/{projectId} {
       allow read: if true;
       allow write: if isMobileAdmin() || isRemoteUnlocked();
     }
-    
+
     // Skills: Public read, Admin write
     match /skills/{skillId} {
       allow read: if true;
@@ -51,22 +72,27 @@ service cloud.firestore {
       allow write: if isMobileAdmin() || isRemoteUnlocked();
     }
 
-    // Blog posts: Public read, Admin write (requires mobile unlock)
+    // Blog posts: Public read, Admin write
     match /blog_posts/{postId} {
       allow read: if true;
       allow write: if isMobileAdmin() || isRemoteUnlocked();
     }
 
-    // Push Tokens: Admin only access
-    match /config/push_tokens {
-      allow read: if isMobileAdmin();
-      allow write: if isMobileAdmin() || isRemoteUnlocked();
+    // Vault metadata: Never expose accessCodeHash publicly; all public access goes through /api/vault/share
+    match /vault/{fileId} {
+      allow read, write: if isMobileAdmin();
     }
 
-    // Analytics: Public can create (log visits), only admin can read
+    // Push Tokens: Mobile admin only (server /api/notify reads via firebase-admin)
+    match /config/push_tokens {
+      allow read, write: if isMobileAdmin();
+    }
+
+    // Analytics: Public can create page_view logs, admin can read
     match /analytics/{docId} {
-      allow create: if true; 
+      allow create: if request.resource.data.type == "page_view";
       allow read: if isMobileAdmin() || isRemoteUnlocked();
+      allow update, delete: if isMobileAdmin();
     }
   }
 }
