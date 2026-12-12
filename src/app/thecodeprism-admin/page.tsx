@@ -98,6 +98,20 @@ export default function AdminPage() {
         };
     }, [isAuthenticated, qrId]);
 
+    // Auto-logout immediately when the active session reaches its expiry timestamp
+    useEffect(() => {
+        if (!isAuthenticated || !sessionExpiry) return;
+        const msUntilExpiry = sessionExpiry - Date.now();
+        if (msUntilExpiry <= 0) {
+            handleLogout();
+            return;
+        }
+        const timer = setTimeout(() => {
+            handleLogout();
+        }, msUntilExpiry);
+        return () => clearTimeout(timer);
+    }, [isAuthenticated, sessionExpiry]);
+
     const generateNewQR = async () => {
         const newQrId = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
         setQrId(newQrId);

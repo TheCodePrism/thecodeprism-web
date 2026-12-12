@@ -16,7 +16,7 @@ interface VaultFile {
     hasAccessCode?: boolean;
 }
 
-export default function VaultEditor() {
+export default function VaultEditor({ readOnly = false }: { readOnly?: boolean }) {
     const [files, setFiles] = useState<VaultFile[]>([]);
     const [uploading, setUploading] = useState(false);
     const [loading, setLoading] = useState(true);
@@ -48,6 +48,7 @@ export default function VaultEditor() {
     };
 
     const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (readOnly) return;
         const file = e.target.files?.[0];
         if (!file) return;
 
@@ -74,6 +75,7 @@ export default function VaultEditor() {
     };
 
     const updateSecurity = async (fileName: string, updates: { visibility?: 'public' | 'protected', accessCode?: string }) => {
+        if (readOnly) return;
         try {
             const res = await fetch("/api/vault", {
                 method: "PATCH",
@@ -99,6 +101,7 @@ export default function VaultEditor() {
     // Transfer logic removed as all files are now directly uploaded to cloud storage
 
     const deleteFile = async (fileName: string) => {
+        if (readOnly) return;
         if (!confirm(`Are you sure you want to purge "${fileName}" from the vault? This will permanently remove it from cloud storage.`)) return;
 
         try {

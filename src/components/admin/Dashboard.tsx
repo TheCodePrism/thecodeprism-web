@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import styles from "../../app/thecodeprism-admin/admin.module.css";
 import BlogEditor from "@/components/admin/BlogEditor";
 import SettingsEditor from "@/components/admin/SettingsEditor";
@@ -18,6 +19,28 @@ interface DashboardProps {
 }
 
 export default function Dashboard({ activeTab, setActiveTab, handleLogout, sharedConstraints, sessionExpiry }: DashboardProps) {
+    const isReadOnly = sharedConstraints?.accessType?.toLowerCase() === 'view-only';
+    const [remainingText, setRemainingText] = useState<string>('--:--');
+
+    useEffect(() => {
+        if (!sessionExpiry) {
+            setRemainingText('--:--');
+            return;
+        }
+        const updateCountdown = () => {
+            const diff = Math.max(0, sessionExpiry - Date.now());
+            const totalSecs = Math.floor(diff / 1000);
+            const hrs = Math.floor(totalSecs / 3600);
+            const mins = Math.floor((totalSecs % 3600) / 60);
+            const secs = totalSecs % 60;
+            const pad = (n: number) => String(n).padStart(2, '0');
+            setRemainingText(hrs > 0 ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`);
+        };
+        updateCountdown();
+        const timer = setInterval(updateCountdown, 1000);
+        return () => clearInterval(timer);
+    }, [sessionExpiry]);
+
     const getTabTitle = () => {
         switch (activeTab) {
             case 'dashboard': return 'Command Center';
@@ -128,9 +151,10 @@ export default function Dashboard({ activeTab, setActiveTab, handleLogout, share
 
                         <div className={styles.statusBar}>
                             <div className={styles.statusItem}>
-                                <ShieldCheck size={14} style={{ color: 'var(--admin-accent)' }} />
+                                <ShieldCheck size={14} style={{ color: isReadOnly ? '#f59e0b' : 'var(--admin-accent)' }} />
                                 <span className={styles.statusValue} style={{ letterSpacing: '1px' }}>
                                     {sharedConstraints?.userType.toUpperCase() || 'ROOT'}
+                                    {isReadOnly ? ' (VIEW-ONLY)' : ''}
                                 </span>
                             </div>
                             <div style={{ width: '1px', height: '16px', background: 'var(--admin-border)' }} />
@@ -140,35 +164,58 @@ export default function Dashboard({ activeTab, setActiveTab, handleLogout, share
                                 <span className={styles.statusValue} style={{ color: '#00ff00', textShadow: '0 0 10px rgba(0, 255, 0, 0.3)' }}>ACTIVE</span>
                             </div>
                             <div style={{ width: '1px', height: '16px', background: 'var(--admin-border)' }} />
-                            <div className={styles.statusItem} style={{ gap: '12px' }}>
+                            <div className={styles.statusItem} style={{ gap: '8px' }}>
                                 <Clock size={14} style={{ opacity: 0.6 }} />
                                 <span className={styles.statusValue} style={{
                                     fontFamily: 'monospace',
                                     fontSize: '0.9rem',
                                     display: 'flex',
                                     alignItems: 'baseline',
-                                    gap: '4px'
+                                    gap: '6px'
                                 }}>
-                                    <span>
-                                        {sessionExpiry ? new Date(sessionExpiry).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : '00:00:00'}
-                                    </span>
-                                    <span style={{ fontSize: '0.65rem', opacity: 0.7, textTransform: 'uppercase' }}>
-                                        {sessionExpiry ? new Date(sessionExpiry).toLocaleTimeString([], { hour: '2-digit', hour12: true }).split(' ')[1] : 'PM'}
-                                    </span>
+                                    <span>{remainingText}</span>
+                                    <span style={{ fontSize: '0.65rem', opacity: 0.6, textTransform: 'uppercase' }}>LEFT</span>
                                 </span>
                             </div>
                         </div>
                     </header>
 
+                    {isReadOnly && (
+                        <div style={{
+                            marginBottom: '1.5rem',
+                            padding: '0.75rem 1.25rem',
+                            borderRadius: '10px',
+                            background: 'rgba(245, 158, 11, 0.1)',
+                            border: '1px solid rgba(245, 158, 11, 0.35)',
+                            color: '#fbbf24',
+                            fontSize: '0.85rem',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '10px'
+                        }}>
+                            <ShieldCheck size={16} />
+                            <span>Read-only shared session active. Creating, editing, uploading, and deleting are disabled.</span>
+                        </div>
+                    )}
+
                     <div key={activeTab} className={styles.tabContent}>
                         {activeTab === 'dashboard' && <AnalyticsDashboard />}
-                        {activeTab === 'projects' && <ProjectEditor />}
-                        {activeTab === 'blog' && <BlogEditor />}
-                        {activeTab === 'skills' && <SkillsEditor />}
-                        {activeTab === 'experience' && <ExperienceEditor />}
-                        {activeTab === 'profile' && <ProfileEditor />}
-                        {activeTab === 'vault' && <VaultEditor />}
-                        {activeTab === 'settings' && <SettingsEditor />}
+                        {activeTab === 'vault' ? (
+                            <VaultEditor readOnly={isReadOnly} />
+                        ) : (
+                            <fieldset
+                                disabled={isReadOnly}
+                                onSubmitCapture={(e) => { if (isReadOnly) e.preventDefault(); }}
+                                style={{ border: 'none', padding: 0, margin: 0, minWidth: 0, opacity: isReadOnly && activeTab !== 'dashboard' ? 0.85 : 1 }}
+                            >
+                                {activeTab === 'projects' && <ProjectEditor />}
+                                {activeTab === 'blog' && <BlogEditor />}
+                                {activeTab === 'skills' && <SkillsEditor />}
+                                {activeTab === 'experience' && <ExperienceEditor />}
+                                {activeTab === 'profile' && <ProfileEditor />}
+                                {activeTab === 'settings' && <SettingsEditor />}
+                            </fieldset>
+                        )}
                     </div>
                 </div>
             </main>
